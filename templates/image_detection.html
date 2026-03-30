@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Image Detection{% endblock %}
+{% block page_title %}<i class="fas fa-image"></i> IMAGE DETECTION — YOLO · SSD · HOG-CNN{% endblock %}
+{% block content %}
+
+<div class="top-split">
+  <!-- Upload -->
+  <div class="card upload-box">
+    <div class="phdr"><i class="fas fa-upload"></i> UPLOAD DRONE IMAGE</div>
+    <form method="POST" enctype="multipart/form-data" id="frm">
+      <div class="dropzone" id="dz">
+        <i class="fas fa-cloud-upload-alt dz-icon"></i>
+        <div class="dz-main">DRAG & DROP IMAGE</div>
+        <div class="dz-sub">or click to browse</div>
+        <div class="dz-fmt">PNG · JPG · JPEG · BMP · WEBP</div>
+        <input type="file" name="image" id="fi" accept="image/*" hidden>
+      </div>
+      <div id="pv" style="display:none;padding:12px">
+        <img id="pv-img" style="width:100%;border-radius:5px;border:1px solid #253040">
+        <div id="pv-info" style="font-size:11px;color:#4a6a80;margin-top:4px;font-family:'Share Tech Mono'"></div>
+      </div>
+      <button class="run-btn" type="submit"><i class="fas fa-search"></i> RUN ALL 3 MODELS</button>
+    </form>
+  </div>
+
+  <!-- Scoreboard -->
+  {% if result %}
+  <div class="card score-box">
+    <div class="phdr"><i class="fas fa-chart-bar"></i> MODEL COMPARISON</div>
+    <div class="score-grid">
+
+      <div class="scard g-scard">
+        <div class="sc-mname g"><span class="dot g"></span> YOLOv8</div>
+        <div class="sc-num g">{{ result.mods.yolo.count }}</div>
+        <div class="sc-lbl">HUMANS DETECTED</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.yolo.avg }}%</b></div>
+        <div class="bar-w"><div class="bar g-bar" style="width:{{ result.mods.yolo.avg }}%"></div></div>
+        <div class="chips">{% for c in result.mods.yolo.confs %}<span class="chip g-chip">H{{loop.index}}: {{c}}%</span>{% endfor %}</div>
+      </div>
+
+      <div class="scard b-scard">
+        <div class="sc-mname b"><span class="dot b"></span> MobileNet-SSD</div>
+        <div class="sc-num b">{{ result.mods.ssd.count }}</div>
+        <div class="sc-lbl">HUMANS DETECTED</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.ssd.avg }}%</b></div>
+        <div class="bar-w"><div class="bar b-bar" style="width:{{ result.mods.ssd.avg }}%"></div></div>
+        <div class="chips">{% for c in result.mods.ssd.confs %}<span class="chip b-chip">H{{loop.index}}: {{c}}%</span>{% endfor %}</div>
+      </div>
+
+      <div class="scard p-scard">
+        <div class="sc-mname p"><span class="dot p"></span> HOG-CNN</div>
+        <div class="sc-num p">{{ result.mods.cnn.count }}</div>
+        <div class="sc-lbl">HUMANS DETECTED</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.cnn.avg }}%</b></div>
+        <div class="bar-w"><div class="bar p-bar" style="width:{{ result.mods.cnn.avg }}%"></div></div>
+        <div class="chips">{% for c in result.mods.cnn.confs %}<span class="chip p-chip">H{{loop.index}}: {{c}}%</span>{% endfor %}</div>
+      </div>
+
+    </div>
+  </div>
+  {% else %}
+  <div class="card ph-box">
+    <div class="ph-in"><i class="fas fa-crosshairs"></i><h3>AWAITING TARGET</h3><p>Upload a drone image to run all 3 models</p></div>
+  </div>
+  {% endif %}
+</div>
+
+{% if result %}
+<!-- ── ANNOTATED OUTPUT IMAGES WITH BOUNDING BOXES ── -->
+<div class="out-row">
+
+  <div class="out-card g-oc">
+    <div class="out-hdr g-hdr">
+      <span class="dot g"></span> YOLOv8 &nbsp;|&nbsp;
+      {{ result.mods.yolo.count }} humans detected &nbsp;|&nbsp;
+      Avg: {{ result.mods.yolo.avg }}%
+    </div>
+    <img src="/static/{{ result.mods.yolo.path }}" alt="YOLO output" onerror="this.src='/static/{{ result.mods.yolo.path }}'">
+  </div>
+
+  <div class="out-card b-oc">
+    <div class="out-hdr b-hdr">
+      <span class="dot b"></span> MobileNet-SSD &nbsp;|&nbsp;
+      {{ result.mods.ssd.count }} humans detected &nbsp;|&nbsp;
+      Avg: {{ result.mods.ssd.avg }}%
+    </div>
+    <img src="/static/{{ result.mods.ssd.path }}" alt="SSD output">
+  </div>
+
+  <div class="out-card p-oc">
+    <div class="out-hdr p-hdr">
+      <span class="dot p"></span> HOG-CNN &nbsp;|&nbsp;
+      {{ result.mods.cnn.count }} humans detected &nbsp;|&nbsp;
+      Avg: {{ result.mods.cnn.avg }}%
+    </div>
+    <img src="/static/{{ result.mods.cnn.path }}" alt="HOG-CNN output">
+  </div>
+
+</div>
+{% endif %}
+
+<div class="lov" id="lov" style="display:none">
+  <div class="lbox"><div class="lspin"></div><div class="ltxt">RUNNING 3 MODELS…</div><div class="lsub">YOLO → SSD → HOG-CNN</div><div class="lbar"><div class="lfill" id="lf"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dz=document.getElementById('dz'),fi=document.getElementById('fi');
+dz.onclick=()=>fi.click();
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('dz-over')};
+dz.ondragleave=()=>dz.classList.remove('dz-over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dz-over');const f=e.dataTransfer.files[0];if(f){fi.files=e.dataTransfer.files;show(f);}};
+fi.onchange=()=>{if(fi.files[0])show(fi.files[0]);};
+function show(f){const r=new FileReader();r.onload=e=>{document.getElementById('pv-img').src=e.target.result;document.getElementById('pv').style.display='block';dz.style.display='none';document.getElementById('pv-info').textContent=f.name+' ('+(f.size/1024).toFixed(0)+' KB)';};r.readAsDataURL(f);}
+document.getElementById('frm').onsubmit=()=>{document.getElementById('lov').style.display='flex';let w=0;setInterval(()=>{w=Math.min(w+Math.random()*2,95);document.getElementById('lf').style.width=w+'%';},400);};
+</script>
+{% endblock %}

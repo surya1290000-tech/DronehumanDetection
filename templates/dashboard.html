@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}<i class="fas fa-tachometer-alt"></i> MISSION DASHBOARD{% endblock %}
+{% block content %}
+<div class="stat-row">
+  <div class="sc"><div class="sc-ico g"><i class="fas fa-image"></i></div><div class="sc-v g" id="si">{{ stats.total_images }}</div><div class="sc-l">IMAGES ANALYSED</div><div class="sc-bar g"></div></div>
+  <div class="sc"><div class="sc-ico b"><i class="fas fa-video"></i></div><div class="sc-v b" id="sv">{{ stats.total_videos }}</div><div class="sc-l">VIDEOS PROCESSED</div><div class="sc-bar b"></div></div>
+  <div class="sc"><div class="sc-ico o"><i class="fas fa-users"></i></div><div class="sc-v o" id="sh">{{ stats.total_humans }}</div><div class="sc-l">HUMANS DETECTED</div><div class="sc-bar o"></div></div>
+  <div class="sc"><div class="sc-ico p"><i class="fas fa-brain"></i></div><div class="sc-v p" style="font-size:16px;padding-top:8px">3 MODELS</div><div class="sc-l">YOLO · SSD · CNN</div><div class="sc-bar p"></div></div>
+</div>
+
+<div class="mc-row">
+  <div class="mc g-mc">
+    <i class="fas fa-bolt mc-icon g"></i>
+    <div class="mc-name g">YOLOv8</div>
+    <div id="yolo-st">{% if ms.yolo %}<span class="badge-ok">✓ LOADED</span>{% else %}<span class="badge-ld">⟳ LOADING</span>{% endif %}</div>
+    <div class="mc-desc">Fastest & most accurate one-stage detector. Best for real-time drone footage analysis.</div>
+    <div class="mc-wt">Weights: <code>yolov8n.pt</code></div>
+    <span class="mc-tag g-tag">PRIMARY</span>
+  </div>
+  <div class="mc b-mc">
+    <i class="fas fa-layer-group mc-icon b"></i>
+    <div class="mc-name b">MobileNet-SSD</div>
+    <div id="ssd-st">{% if ms.ssd %}<span class="badge-ok">✓ LOADED</span>{% else %}<span class="badge-ld">⟳ LOADING</span>{% endif %}</div>
+    <div class="mc-desc">Multi-scale anchor-based detection. Excellent for detecting humans at varying distances.</div>
+    <div class="mc-wt">Weights: <code>MobileNetSSD_deploy.caffemodel</code></div>
+    <span class="mc-tag b-tag">SECONDARY</span>
+  </div>
+  <div class="mc p-mc">
+    <i class="fas fa-network-wired mc-icon p"></i>
+    <div class="mc-name p">HOG-CNN</div>
+    <div><span class="badge-ok">✓ READY</span></div>
+    <div class="mc-desc">Classical gradient-based people detector. No download needed — built into OpenCV.</div>
+    <div class="mc-wt">Built-in OpenCV HOG descriptor</div>
+    <span class="mc-tag p-tag">BASELINE</span>
+  </div>
+</div>
+
+<div class="db-bottom">
+  <div class="ql-col">
+    <a href="{{ url_for('image_detection') }}" class="ql"><i class="fas fa-image g"></i><div><strong>IMAGE DETECTION</strong><p>Upload image → run 3 models → see bounding boxes side by side</p></div><i class="fas fa-arrow-right arr"></i></a>
+    <a href="{{ url_for('video_detection') }}" class="ql"><i class="fas fa-film g"></i><div><strong>VIDEO DETECTION</strong><p>Process every frame with all 3 models → download annotated videos</p></div><i class="fas fa-arrow-right arr"></i></a>
+    <a href="{{ url_for('live_camera') }}"     class="ql"><i class="fas fa-camera g"></i><div><strong>LIVE CAMERA</strong><p>Real-time webcam detection — switch models instantly</p></div><i class="fas fa-arrow-right arr"></i></a>
+  </div>
+  <div class="card rec-panel">
+    <div class="phdr"><i class="fas fa-history"></i> RECENT DETECTIONS</div>
+    {% if stats.recent %}{% for d in stats.recent %}
+    <div class="rec-row">
+      <div class="rr-ico {% if d.type=='Image' %}g{% else %}b{% endif %}"><i class="fas fa-{% if d.type=='Image' %}image{% else %}video{% endif %}"></i></div>
+      <div><div class="rr-f">{{ d.file }}</div><div class="rr-t">{{ d.time }}</div></div>
+      <div class="rr-n">{{ d.humans }}<span>humans</span></div>
+    </div>
+    {% endfor %}{% else %}
+    <div class="no-rec"><i class="fas fa-satellite-dish"></i><br>No detections yet</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+setInterval(()=>{
+  fetch('/api/stats').then(r=>r.json()).then(d=>{
+    document.getElementById('si').textContent=d.total_images;
+    document.getElementById('sv').textContent=d.total_videos;
+    document.getElementById('sh').textContent=d.total_humans;
+  });
+  fetch('/api/ms').then(r=>r.json()).then(d=>{
+    ['yolo','ssd'].forEach(k=>{
+      const dot=document.getElementById('dot-'+k), tag=document.getElementById('tag-'+k);
+      if(d[k]){dot.className='smd ok';tag.className='smt ok';tag.textContent='READY';}
+      else{dot.className='smd loading';tag.className='smt';tag.textContent='LOADING…';}
+    });
+  });
+},3000);
+</script>
+{% endblock %}

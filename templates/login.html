@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block auth %}
+<div class="login-wrap">
+  <div class="login-bg"><div class="grid-bg"></div><div class="scan-line"></div></div>
+  <div class="login-card">
+    <div class="lc-head">
+      <div class="lc-icon"><i class="fas fa-helicopter"></i></div>
+      <h1>DRONE DETECTION</h1>
+      <p>3-MODEL SURVEILLANCE SYSTEM</p>
+      <div class="lc-badge">CLASSIFIED ACCESS</div>
+    </div>
+    <div class="lc-pills">
+      <span class="lcp g">YOLOv8</span>
+      <span class="lcp b">MobileNet-SSD</span>
+      <span class="lcp p">HOG-CNN</span>
+    </div>
+    {% if error %}<div class="lc-err"><i class="fas fa-exclamation-triangle"></i> {{ error }}</div>{% endif %}
+    <form method="POST">
+      <div class="lc-field"><label><i class="fas fa-user"></i> USERNAME</label><input type="text" name="username" placeholder="admin" required></div>
+      <div class="lc-field"><label><i class="fas fa-lock"></i> PASSWORD</label><input type="password" name="password" placeholder="admin" required></div>
+      <button type="submit" class="lc-btn"><i class="fas fa-sign-in-alt"></i> AUTHENTICATE</button>
+    </form>
+    <div class="lc-hint">Default: admin / admin</div>
+  </div>
+</div>
+{% endblock %}

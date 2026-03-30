@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Video Detection{% endblock %}
+{% block page_title %}<i class="fas fa-video"></i> VIDEO DETECTION — YOLO · SSD · HOG-CNN{% endblock %}
+{% block content %}
+
+<div class="top-split">
+  <div class="card upload-box">
+    <div class="phdr"><i class="fas fa-upload"></i> UPLOAD DRONE FOOTAGE</div>
+    <form method="POST" enctype="multipart/form-data" id="frm">
+      <div class="dropzone" id="dz">
+        <i class="fas fa-film dz-icon"></i>
+        <div class="dz-main">DRAG & DROP VIDEO</div>
+        <div class="dz-sub">or click to browse</div>
+        <div class="dz-fmt">MP4 · AVI · MOV · MKV · WEBM</div>
+        <input type="file" name="video" id="fi" accept="video/*" hidden>
+      </div>
+      <div id="pv" style="display:none;padding:12px">
+        <video id="pv-vid" controls style="width:100%;border-radius:5px;border:1px solid #253040"></video>
+        <div id="pv-info" style="font-size:11px;color:#4a6a80;margin-top:4px;font-family:'Share Tech Mono'"></div>
+      </div>
+      <div class="warn-bar"><i class="fas fa-info-circle"></i> All 3 models run on every frame. Large videos take longer.</div>
+      <button class="run-btn" type="submit"><i class="fas fa-search"></i> PROCESS WITH 3 MODELS</button>
+    </form>
+  </div>
+
+  {% if result %}
+  <div class="card score-box">
+    <div class="phdr"><i class="fas fa-chart-bar"></i> MODEL COMPARISON</div>
+    <div class="score-grid">
+      <div class="scard g-scard">
+        <div class="sc-mname g"><span class="dot g"></span> YOLOv8</div>
+        <div class="sc-num g">{{ result.mods.yolo.count }}</div>
+        <div class="sc-lbl">MAX HUMANS IN FRAME</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.yolo.avg }}%</b></div>
+        <div class="bar-w"><div class="bar g-bar" style="width:{{ result.mods.yolo.avg }}%"></div></div>
+      </div>
+      <div class="scard b-scard">
+        <div class="sc-mname b"><span class="dot b"></span> MobileNet-SSD</div>
+        <div class="sc-num b">{{ result.mods.ssd.count }}</div>
+        <div class="sc-lbl">MAX HUMANS IN FRAME</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.ssd.avg }}%</b></div>
+        <div class="bar-w"><div class="bar b-bar" style="width:{{ result.mods.ssd.avg }}%"></div></div>
+      </div>
+      <div class="scard p-scard">
+        <div class="sc-mname p"><span class="dot p"></span> HOG-CNN</div>
+        <div class="sc-num p">{{ result.mods.cnn.count }}</div>
+        <div class="sc-lbl">MAX HUMANS IN FRAME</div>
+        <div class="sc-cf">Avg Confidence: <b>{{ result.mods.cnn.avg }}%</b></div>
+        <div class="bar-w"><div class="bar p-bar" style="width:{{ result.mods.cnn.avg }}%"></div></div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card ph-box">
+    <div class="ph-in"><i class="fas fa-film"></i><h3>AWAITING FOOTAGE</h3><p>Upload drone video to process with all 3 models</p></div>
+  </div>
+  {% endif %}
+</div>
+
+{% if result %}
+<div class="out-row">
+  <div class="out-card g-oc">
+    <div class="out-hdr g-hdr"><span class="dot g"></span> YOLOv8 | Max {{ result.mods.yolo.count }} humans | {{ result.mods.yolo.avg }}% avg</div>
+    <video controls style="width:100%;display:block" src="/static/{{ result.mods.yolo.path }}"></video>
+    <a href="/static/{{ result.mods.yolo.path }}" download class="dl-btn g-dl"><i class="fas fa-download"></i> Download YOLO Video</a>
+  </div>
+  <div class="out-card b-oc">
+    <div class="out-hdr b-hdr"><span class="dot b"></span> MobileNet-SSD | Max {{ result.mods.ssd.count }} humans | {{ result.mods.ssd.avg }}% avg</div>
+    <video controls style="width:100%;display:block" src="/static/{{ result.mods.ssd.path }}"></video>
+    <a href="/static/{{ result.mods.ssd.path }}" download class="dl-btn b-dl"><i class="fas fa-download"></i> Download SSD Video</a>
+  </div>
+  <div class="out-card p-oc">
+    <div class="out-hdr p-hdr"><span class="dot p"></span> HOG-CNN | Max {{ result.mods.cnn.count }} humans | {{ result.mods.cnn.avg }}% avg</div>
+    <video controls style="width:100%;display:block" src="/static/{{ result.mods.cnn.path }}"></video>
+    <a href="/static/{{ result.mods.cnn.path }}" download class="dl-btn p-dl"><i class="fas fa-download"></i> Download CNN Video</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="lov" id="lov" style="display:none">
+  <div class="lbox"><div class="lspin"></div><div class="ltxt">PROCESSING VIDEO…</div><div class="lsub">YOLO → SSD → HOG-CNN on every frame</div><div class="lbar"><div class="lfill" id="lf"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dz=document.getElementById('dz'),fi=document.getElementById('fi');
+dz.onclick=()=>fi.click();
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('dz-over')};
+dz.ondragleave=()=>dz.classList.remove('dz-over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dz-over');const f=e.dataTransfer.files[0];if(f){fi.files=e.dataTransfer.files;show(f);}};
+fi.onchange=()=>{if(fi.files[0])show(fi.files[0]);};
+function show(f){const v=document.getElementById('pv-vid');v.src=URL.createObjectURL(f);document.getElementById('pv').style.display='block';dz.style.display='none';document.getElementById('pv-info').textContent=f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB)';}
+document.getElementById('frm').onsubmit=()=>{document.getElementById('lov').style.display='flex';let w=0;setInterval(()=>{w=Math.min(w+Math.random()*1.5,95);document.getElementById('lf').style.width=w+'%';},600);};
+</script>
+{% endblock %}

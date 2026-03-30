@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Drone Detection{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;900&family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body>
+{% if session.get('u') %}
+<div class="scanline"></div>
+<nav class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-icon"><i class="fas fa-helicopter"></i></div>
+    <div><span class="sb-title">DRONE</span><span class="sb-sub">DETECTION v3</span></div>
+  </div>
+  <div class="sb-online"><span class="dot-pulse"></span>3‑MODEL SYSTEM ONLINE</div>
+  <ul class="sb-nav">
+    <li><a href="{{ url_for('dashboard') }}"       class="nl {% if request.endpoint=='dashboard'       %}active{% endif %}"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
+    <li><a href="{{ url_for('image_detection') }}" class="nl {% if request.endpoint=='image_detection' %}active{% endif %}"><i class="fas fa-image"></i><span>Image Detection</span></a></li>
+    <li><a href="{{ url_for('video_detection') }}" class="nl {% if request.endpoint=='video_detection' %}active{% endif %}"><i class="fas fa-video"></i><span>Video Detection</span></a></li>
+    <li><a href="{{ url_for('live_camera') }}"     class="nl {% if request.endpoint=='live_camera'     %}active{% endif %}"><i class="fas fa-camera"></i><span>Live Camera</span></a></li>
+  </ul>
+  <div class="sb-models">
+    <div class="sm-title">MODEL STATUS</div>
+    <div class="sm-row"><span class="smd loading" id="dot-yolo"></span><span>YOLOv8</span><span class="smt" id="tag-yolo">…</span></div>
+    <div class="sm-row"><span class="smd loading" id="dot-ssd"></span><span>MobileNet-SSD</span><span class="smt" id="tag-ssd">…</span></div>
+    <div class="sm-row"><span class="smd ok"></span><span>HOG-CNN</span><span class="smt ok">READY</span></div>
+  </div>
+  <div class="sb-legend">
+    <div class="sl-title">BBOX COLOURS</div>
+    <div class="sl-row"><span class="slc g"></span>YOLOv8 — Green</div>
+    <div class="sl-row"><span class="slc b"></span>MobileNet-SSD — Blue</div>
+    <div class="sl-row"><span class="slc p"></span>HOG-CNN — Purple</div>
+  </div>
+  <div class="sb-foot">
+    <div class="sf-user"><i class="fas fa-user-shield"></i> ADMIN</div>
+    <a href="{{ url_for('logout') }}" class="sf-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </div>
+</nav>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left">{% block page_title %}{% endblock %}</div>
+    <div class="tb-right"><span id="clock" class="tb-clock"></span><span class="tb-gps"><i class="fas fa-satellite"></i> GPS</span></div>
+  </div>
+  <div class="content">{% block content %}{% endblock %}</div>
+</div>
+{% else %}{% block auth %}{% endblock %}{% endif %}
+<script src="{{ url_for('static',filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
